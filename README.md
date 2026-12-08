@@ -1,8 +1,16 @@
+<div align="center">
+
 # 🍅 Pomodoro Timer
 
 A polished, single-file Pomodoro timer that helps you focus in 25-minute sprints, recharge with short breaks, and take a long break after every four sessions — with daily stats to keep you on track.
 
-**Live demo:** https://revnik9z.github.io/pomodoro-timer/
+[![Live Demo](https://img.shields.io/badge/Live_Demo-revnik9z.github.io-181717?style=flat-square)](https://revnik9z.github.io/pomodoro-timer/)
+[![GitHub](https://img.shields.io/badge/GitHub-Revnik9z-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/Revnik9z/pomodoro-timer)
+[![Instagram](https://img.shields.io/badge/Instagram-diones._santos-E4405F?style=flat-square&logo=instagram&logoColor=white)](https://instagram.com/diones._santos)
+
+</div>
+
+---
 
 ## Features
 
@@ -30,6 +38,9 @@ Or open `index.html` directly in any modern browser — no build step, no server
 - CSS
 - JavaScript
 
+---
+
 ## Author
 
-Diones · Revnik9z — https://github.com/Revnik9z
+
+**Diones · Revnik9z · Brazil** — [Instagram](https://instagram.com/diones._santos) · [GitHub](https://github.com/Revnik9z)
