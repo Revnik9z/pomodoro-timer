@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pomodoro Timer — Revnik9z</title>
+<style>body{margin:0;font-family:system-ui,Arial,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}h1{margin:0 0 4px}.sub{color:#9da7b3;margin:0 0 24px}#time{font-size:96px;font-weight:700;font-variant-numeric:tabular-nums;margin:16px 0}#mode{font-size:20px;padding:8px 16px;border:1px solid #30363d;border-radius:999px;background:#161b22}button{background:#238636;color:#fff;border:0;border-radius:8px;padding:12px 24px;font-size:16px;margin:6px;cursor:pointer}button.secondary{background:#21262d;color:#e6edf3}button:hover{opacity:.9}.modes{margin:12px 0}.modes button{background:#21262d}.modes button.active{background:#1f6feb}a{color:#58a6ff;text-decoration:none}footer{margin-top:32px;color:#9da7b3;font-size:14px}</style>
+</head><body>
+<h1>🍅 Pomodoro Timer</h1><p class="sub">Foco de 25 minutos, pausa de 5 minutos.</p>
+<div id="mode">Foco</div><div id="time">25:00</div>
+<div class="modes">
+<button id="focusBtn" class="active" onclick="setMode('focus')">Foco (25 min)</button>
+<button id="breakBtn" onclick="setMode('break')">Pausa (5 min)</button>
+</div>
+<div>
+<button id="startBtn" onclick="toggle()">Começar</button>
+<button class="secondary" onclick="resetTimer()">Reiniciar</button>
+</div>
+<p id="status">Pronto para começar.</p>
+<footer><a href="https://github.com/Revnik9z">Revnik9z</a></footer>
+<script>
+let durations={focus:25*60,break:5*60},mode='focus',remaining=durations.focus,timer=null,running=false;
+const timeEl=document.getElementById('time'),modeEl=document.getElementById('mode'),startBtn=document.getElementById('startBtn'),statusEl=document.getElementById('status');
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function render(){timeEl.textContent=fmt(remaining);document.title=fmt(remaining)+' — Pomodoro Timer'}
+function beep(){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.value=0.2;o.start();o.stop(ctx.currentTime+0.8);}catch(e){}}
+function setMode(m){mode=m;clearInterval(timer);running=false;startBtn.textContent='Começar';remaining=durations[m];modeEl.textContent=m==='focus'?'Foco':'Pausa';document.getElementById('focusBtn').classList.toggle('active',m==='focus');document.getElementById('breakBtn').classList.toggle('active',m==='break');statusEl.textContent=m==='focus'?'Hora de focar.':'Hora de descansar.';render()}
+function toggle(){if(running){clearInterval(timer);running=false;startBtn.textContent='Continuar';statusEl.textContent='Pausado.'}else{running=true;startBtn.textContent='Pausar';statusEl.textContent=mode==='focus'?'Focando… não desista!':'Descansando…';timer=setInterval(()=>{remaining--;render();if(remaining<=0){clearInterval(timer);running=false;beep();if(mode==='focus'){alert('Tempo de foco acabou! Faça uma pausa de 5 minutos.');setMode('break')}else{alert('Pausa acabou! Volte ao foco.');setMode('focus')}}},1000)}}
+function resetTimer(){clearInterval(timer);running=false;startBtn.textContent='Começar';remaining=durations[mode];statusEl.textContent='Reiniciado.';render()}
+render();
+</script></body></html>
