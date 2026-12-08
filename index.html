@@ -1,28 +1,344 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pomodoro Timer — Revnik9z</title>
-<style>body{margin:0;font-family:system-ui,Arial,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}h1{margin:0 0 4px}.sub{color:#9da7b3;margin:0 0 24px}#time{font-size:96px;font-weight:700;font-variant-numeric:tabular-nums;margin:16px 0}#mode{font-size:20px;padding:8px 16px;border:1px solid #30363d;border-radius:999px;background:#161b22}button{background:#238636;color:#fff;border:0;border-radius:8px;padding:12px 24px;font-size:16px;margin:6px;cursor:pointer}button.secondary{background:#21262d;color:#e6edf3}button:hover{opacity:.9}.modes{margin:12px 0}.modes button{background:#21262d}.modes button.active{background:#1f6feb}a{color:#58a6ff;text-decoration:none}footer{margin-top:32px;color:#9da7b3;font-size:14px}</style>
-</head><body>
-<h1>🍅 Pomodoro Timer</h1><p class="sub">Foco de 25 minutos, pausa de 5 minutos.</p>
-<div id="mode">Foco</div><div id="time">25:00</div>
-<div class="modes">
-<button id="focusBtn" class="active" onclick="setMode('focus')">Foco (25 min)</button>
-<button id="breakBtn" onclick="setMode('break')">Pausa (5 min)</button>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro Timer — Focus, Break, Repeat</title>
+<meta name="description" content="A polished Pomodoro timer with focus, short break and long break modes, session tracking and daily focus stats.">
+<style>
+  :root{
+    --bg:#0b0b12; --bg2:#12121d; --card:#171724; --card2:#1e1e2e;
+    --border:rgba(255,255,255,.08); --text:#f4f4f8; --muted:#9a9ab0;
+    --accent:#8b5cf6; --accent2:#a78bfa; --accent-soft:rgba(139,92,246,.16);
+    --green:#34d399; --amber:#fbbf24;
+    --radius:18px; --shadow:0 18px 40px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(900px 500px at 80% -10%,rgba(139,92,246,.22),transparent 60%),
+               radial-gradient(700px 420px at -10% 110%,rgba(139,92,246,.14),transparent 55%),var(--bg);
+    color:var(--text); min-height:100vh; line-height:1.55;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px 64px}
+  header.hero{
+    background:linear-gradient(135deg,#7c3aed 0%,#8b5cf6 45%,#c026d3 100%);
+    border-radius:0 0 28px 28px; padding:44px 28px 36px; text-align:center;
+    box-shadow:var(--shadow); margin-bottom:28px;
+  }
+  header.hero h1{font-size:clamp(1.9rem,5vw,2.7rem);font-weight:800;letter-spacing:-.02em}
+  header.hero p{opacity:.92;max-width:560px;margin:10px auto 0;font-size:1.05rem}
+  .badge{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);
+    padding:5px 12px;border-radius:999px;font-size:.8rem;font-weight:600;letter-spacing:.04em;margin-bottom:14px}
+  main{display:grid;gap:20px}
+  @media(min-width:820px){ main{grid-template-columns:1.5fr 1fr} .timer-card{grid-row:span 2} }
+  .card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--border);
+    border-radius:var(--radius);box-shadow:var(--shadow);padding:26px}
+  .card h2{font-size:1.05rem;font-weight:700;margin-bottom:6px}
+  .card .sub{color:var(--muted);font-size:.92rem;margin-bottom:18px}
+  .modes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+  .mode-btn{flex:1;min-width:96px;padding:11px 8px;border-radius:12px;border:1px solid var(--border);
+    background:var(--card2);color:var(--muted);font:inherit;font-weight:600;font-size:.92rem;cursor:pointer;
+    transition:all .18s ease}
+  .mode-btn:hover{color:var(--text);border-color:rgba(139,92,246,.5)}
+  .mode-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent2)}
+  .ring-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 4px}
+  .ring{position:relative;width:min(280px,78vw);aspect-ratio:1}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring .track{fill:none;stroke:rgba(255,255,255,.08);stroke-width:10}
+  .ring .prog{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;
+    transition:stroke-dashoffset .5s linear}
+  .ring .prog.break{stroke:var(--green)}
+  .ring .prog.long{stroke:var(--amber)}
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .time{font-size:clamp(2.6rem,9vw,3.4rem);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+  .mode-label{color:var(--muted);font-size:.9rem;margin-top:8px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+  .session-dots{display:flex;gap:8px;justify-content:center;margin:16px 0 4px}
+  .dot{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid var(--border)}
+  .dot.done{background:var(--accent);border-color:var(--accent)}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+  button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid transparent;padding:12px 22px;font-weight:700;transition:all .18s ease}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 8px 22px rgba(139,92,246,.4)}
+  .btn-primary:hover{background:#7c3aed}
+  .btn-ghost{background:var(--card2);color:var(--text);border-color:var(--border)}
+  .btn-ghost:hover{border-color:rgba(139,92,246,.55)}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .stat{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center}
+  .stat .num{font-size:1.9rem;font-weight:800;color:var(--accent2);font-variant-numeric:tabular-nums}
+  .stat .lbl{color:var(--muted);font-size:.85rem;margin-top:2px}
+  .stat .num.green{color:var(--green)}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-top:12px}
+  .toggle-row .t-title{font-weight:600}
+  .toggle-row .t-desc{color:var(--muted);font-size:.86rem}
+  .switch{position:relative;width:52px;height:28px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:rgba(255,255,255,.15);border-radius:999px;cursor:pointer;transition:.2s}
+  .slider:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .switch input:checked + .slider{background:var(--accent)}
+  .switch input:checked + .slider:before{transform:translateX(24px)}
+  .howto ol{padding-left:20px;color:var(--muted);display:grid;gap:8px}
+  .howto ol b{color:var(--text)}
+  .status{text-align:center;color:var(--muted);font-size:.92rem;min-height:1.4em;margin-top:14px}
+  .status.done{color:var(--green);font-weight:600}
+  footer{text-align:center;color:var(--muted);font-size:.88rem;margin-top:36px}
+  footer a{color:var(--accent2);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  @media(max-width:480px){ .card{padding:20px} .controls button{flex:1} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="badge">🍅 POMODORO TECHNIQUE</span>
+    <h1>Pomodoro Timer</h1>
+    <p>Focus in 25-minute sprints, recharge with short breaks, and take a long break after every four sessions.</p>
+  </header>
+
+  <main>
+    <section class="card timer-card" aria-label="Timer">
+      <div class="modes" role="tablist" aria-label="Timer mode">
+        <button class="mode-btn active" data-mode="focus" role="tab" aria-selected="true">Focus · 25 min</button>
+        <button class="mode-btn" data-mode="short" role="tab" aria-selected="false">Short Break · 5 min</button>
+        <button class="mode-btn" data-mode="long" role="tab" aria-selected="false">Long Break · 15 min</button>
+      </div>
+
+      <div class="ring-wrap">
+        <div class="ring">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <circle class="track" cx="100" cy="100" r="88"></circle>
+            <circle class="prog" id="ringProg" cx="100" cy="100" r="88"></circle>
+          </svg>
+          <div class="ring-center">
+            <div class="time" id="timeDisplay" aria-live="polite">25:00</div>
+            <div class="mode-label" id="modeLabel">Focus</div>
+          </div>
+        </div>
+        <div class="session-dots" id="sessionDots" aria-label="Sessions completed in this cycle"></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-primary" id="startPauseBtn">▶ Start</button>
+        <button class="btn-ghost" id="resetBtn">Reset</button>
+      </div>
+      <p class="status" id="statusMsg">Ready when you are. Pick a mode and press Start.</p>
+    </section>
+
+    <section class="card" aria-label="Today's stats">
+      <h2>Today's Stats</h2>
+      <p class="sub">Your progress resets each day — every focused minute counts.</p>
+      <div class="stats-grid">
+        <div class="stat"><div class="num" id="statSessions">0</div><div class="lbl">Sessions completed</div></div>
+        <div class="stat"><div class="num green" id="statMinutes">0</div><div class="lbl">Focus minutes</div></div>
+      </div>
+      <div class="toggle-row">
+        <div><div class="t-title">🔔 Sound</div><div class="t-desc">Play a chime when a session ends</div></div>
+        <label class="switch"><input type="checkbox" id="soundToggle" checked><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><div class="t-title">🔁 Auto-start breaks</div><div class="t-desc">Start the break right after a focus session</div></div>
+        <label class="switch"><input type="checkbox" id="autoBreakToggle"><span class="slider"></span></label>
+      </div>
+    </section>
+
+    <section class="card howto" aria-label="How to use">
+      <h2>How to use</h2>
+      <p class="sub">The classic Pomodoro flow, in four steps.</p>
+      <ol>
+        <li><b>Focus for 25 minutes</b> on a single task — no distractions.</li>
+        <li><b>Take a 5-minute break</b> to stretch, breathe and reset.</li>
+        <li><b>Repeat.</b> After 4 focus sessions, take a <b>15-minute long break</b>.</li>
+        <li><b>Track your day</b> — sessions and focus minutes are saved on this device.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    Built by <a href="https://github.com/Revnik9z" target="_blank" rel="noopener">Diones · Revnik9z</a> — Pomodoro Timer
+  </footer>
 </div>
-<div>
-<button id="startBtn" onclick="toggle()">Começar</button>
-<button class="secondary" onclick="resetTimer()">Reiniciar</button>
-</div>
-<p id="status">Pronto para começar.</p>
-<footer><a href="https://github.com/Revnik9z">Revnik9z</a></footer>
+
 <script>
-let durations={focus:25*60,break:5*60},mode='focus',remaining=durations.focus,timer=null,running=false;
-const timeEl=document.getElementById('time'),modeEl=document.getElementById('mode'),startBtn=document.getElementById('startBtn'),statusEl=document.getElementById('status');
-function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
-function render(){timeEl.textContent=fmt(remaining);document.title=fmt(remaining)+' — Pomodoro Timer'}
-function beep(){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.value=0.2;o.start();o.stop(ctx.currentTime+0.8);}catch(e){}}
-function setMode(m){mode=m;clearInterval(timer);running=false;startBtn.textContent='Começar';remaining=durations[m];modeEl.textContent=m==='focus'?'Foco':'Pausa';document.getElementById('focusBtn').classList.toggle('active',m==='focus');document.getElementById('breakBtn').classList.toggle('active',m==='break');statusEl.textContent=m==='focus'?'Hora de focar.':'Hora de descansar.';render()}
-function toggle(){if(running){clearInterval(timer);running=false;startBtn.textContent='Continuar';statusEl.textContent='Pausado.'}else{running=true;startBtn.textContent='Pausar';statusEl.textContent=mode==='focus'?'Focando… não desista!':'Descansando…';timer=setInterval(()=>{remaining--;render();if(remaining<=0){clearInterval(timer);running=false;beep();if(mode==='focus'){alert('Tempo de foco acabou! Faça uma pausa de 5 minutos.');setMode('break')}else{alert('Pausa acabou! Volte ao foco.');setMode('focus')}}},1000)}}
-function resetTimer(){clearInterval(timer);running=false;startBtn.textContent='Começar';remaining=durations[mode];statusEl.textContent='Reiniciado.';render()}
-render();
-</script></body></html>
+(function(){
+  "use strict";
+  var MODES = {
+    focus: { minutes: 25, label: "Focus",       ringClass: "" },
+    short: { minutes: 5,  label: "Short Break", ringClass: "break" },
+    long:  { minutes: 15, label: "Long Break",  ringClass: "long" }
+  };
+  var CIRC = 2 * Math.PI * 88; // r = 88
+
+  var mode = "focus";
+  var totalSeconds = MODES.focus.minutes * 60;
+  var remaining = totalSeconds;
+  var timerId = null;
+  var running = false;
+  var completedInCycle = 0; // focus sessions toward the next long break (0-4)
+
+  var timeDisplay = document.getElementById("timeDisplay");
+  var modeLabel = document.getElementById("modeLabel");
+  var ringProg = document.getElementById("ringProg");
+  var startPauseBtn = document.getElementById("startPauseBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var statusMsg = document.getElementById("statusMsg");
+  var sessionDots = document.getElementById("sessionDots");
+  var statSessions = document.getElementById("statSessions");
+  var statMinutes = document.getElementById("statMinutes");
+  var soundToggle = document.getElementById("soundToggle");
+  var autoBreakToggle = document.getElementById("autoBreakToggle");
+
+  // ---- Daily stats (localStorage, keyed by date) ----
+  var todayKey = "pomodoro-stats-" + new Date().toISOString().slice(0, 10);
+  var stats = { sessions: 0, focusMinutes: 0 };
+  try {
+    var saved = JSON.parse(localStorage.getItem(todayKey) || "null");
+    if (saved && typeof saved.sessions === "number") stats = saved;
+  } catch (e) { /* storage unavailable — stats stay in memory */ }
+  function saveStats() {
+    try { localStorage.setItem(todayKey, JSON.stringify(stats)); } catch (e) {}
+  }
+  function renderStats() {
+    statSessions.textContent = stats.sessions;
+    statMinutes.textContent = stats.focusMinutes;
+  }
+
+  // ---- Sound (WebAudio beep, no audio files) ----
+  var audioCtx = null;
+  function beep() {
+    if (!soundToggle.checked) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      [0, 0.22, 0.44].forEach(function(delay, i){
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = i === 2 ? 1046 : 880;
+        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + delay + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + 0.2);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + 0.22);
+      });
+    } catch (e) { /* audio unavailable */ }
+  }
+
+  // ---- Rendering ----
+  function fmt(s) {
+    var m = Math.floor(s / 60), sec = s % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec;
+  }
+  function render() {
+    timeDisplay.textContent = fmt(remaining);
+    modeLabel.textContent = MODES[mode].label;
+    var frac = totalSeconds > 0 ? remaining / totalSeconds : 0;
+    ringProg.style.strokeDasharray = CIRC.toFixed(1);
+    ringProg.style.strokeDashoffset = (CIRC * frac).toFixed(1);
+    ringProg.setAttribute("class", "prog " + MODES[mode].ringClass);
+    document.title = fmt(remaining) + " — " + MODES[mode].label + " · Pomodoro Timer";
+    sessionDots.innerHTML = "";
+    for (var i = 0; i < 4; i++) {
+      var d = document.createElement("span");
+      d.className = "dot" + (i < completedInCycle ? " done" : "");
+      d.title = "Focus session " + (i + 1) + " of 4";
+      sessionDots.appendChild(d);
+    }
+  }
+  function setStatus(msg, done) {
+    statusMsg.textContent = msg;
+    statusMsg.classList.toggle("done", !!done);
+  }
+
+  // ---- Timer core ----
+  function tick() {
+    if (remaining > 0) {
+      remaining--;
+      render();
+      if (remaining === 0) finishSession();
+    }
+  }
+  function start() {
+    if (running) return;
+    running = true;
+    startPauseBtn.textContent = "⏸ Pause";
+    setStatus(MODES[mode].label + " in progress — stay focused.");
+    timerId = setInterval(tick, 1000);
+  }
+  function pause() {
+    running = false;
+    clearInterval(timerId);
+    timerId = null;
+    startPauseBtn.textContent = "▶ Resume";
+    setStatus("Paused at " + fmt(remaining) + ". Press Resume when you're ready.");
+  }
+  function stopTimer() {
+    running = false;
+    clearInterval(timerId);
+    timerId = null;
+    startPauseBtn.textContent = "▶ Start";
+  }
+
+  function switchMode(next, opts) {
+    opts = opts || {};
+    stopTimer();
+    mode = next;
+    totalSeconds = MODES[next].minutes * 60;
+    remaining = totalSeconds;
+    document.querySelectorAll(".mode-btn").forEach(function(btn){
+      var active = btn.dataset.mode === next;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    render();
+    if (!opts.silent) setStatus(MODES[next].label + " ready — " + MODES[next].minutes + " minutes. Press Start.");
+  }
+
+  function finishSession() {
+    stopTimer();
+    beep();
+    if (mode === "focus") {
+      stats.sessions++;
+      stats.focusMinutes += MODES.focus.minutes;
+      saveStats(); renderStats();
+      completedInCycle++;
+      if (completedInCycle >= 4) {
+        completedInCycle = 0;
+        setStatus("🎉 4 focus sessions done! Time for a long break.", true);
+        switchMode("long", { silent: true });
+      } else {
+        setStatus("✅ Focus session complete! Take a short break.", true);
+        switchMode("short", { silent: true });
+      }
+      render();
+      if (autoBreakToggle.checked) start();
+    } else {
+      setStatus("☕ Break over — ready for another focus session?", true);
+      switchMode("focus", { silent: true });
+    }
+  }
+
+  // ---- Events ----
+  startPauseBtn.addEventListener("click", function(){ running ? pause() : start(); });
+  resetBtn.addEventListener("click", function(){
+    stopTimer();
+    remaining = totalSeconds;
+    render();
+    setStatus(MODES[mode].label + " reset to " + MODES[mode].minutes + " minutes.");
+  });
+  document.querySelectorAll(".mode-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){ switchMode(btn.dataset.mode); });
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.code === "Space" && e.target === document.body) {
+      e.preventDefault();
+      running ? pause() : start();
+    }
+  });
+
+  renderStats();
+  render();
+})();
+</script>
+</body>
+</html>
